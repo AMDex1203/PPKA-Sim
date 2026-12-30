@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>PPKA Simulator Stasiun Dawuan</title>
+<title>PPKA Simulator</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#000;color:#5f5;font:13px Consolas,"Roboto Mono",monospace;overflow:hidden}
@@ -24,9 +24,42 @@ table{width:100%;border-collapse:collapse;font-size:11px}td{padding:1px 3px;bord
 #putar{display:none;color:#fd0;text-align:center;padding:3px}
 @media (orientation:portrait) and (max-width:700px){#putar{display:block}}
 @media (max-height:450px){button{min-height:32px;font-size:12px}body{font-size:11px}}
+
+/* ===== TEMA BARU ===== */
+header,nav{background:linear-gradient(#1b2a33,#0d1418);border-color:#1f6f78}
+button{border:1px solid #3d6570;border-radius:8px;background:linear-gradient(#27404a,#152329);box-shadow:0 2px 0 #000}
+button:active{transform:translateY(2px);box-shadow:none}
+button.on{background:linear-gradient(#ffe45c,#f5b800);border-color:#ffe45c}
+header b{border-radius:6px;box-shadow:0 0 10px #fd06}
+#jam,#skor{background:#000;border:1px solid #3d6570;border-radius:6px;padding:4px 8px}
+#map{background:#02070a radial-gradient(#12303a 1px,transparent 1px) 0 0/22px 22px}
+#map circle[fill="#e22"]{filter:drop-shadow(0 0 4px #f22)}
+#map circle[fill="#2e4"]{filter:drop-shadow(0 0 5px #2f4)}
+#map circle[fill="#fd0"]{filter:drop-shadow(0 0 5px #fd0)}
+#bawah{background:#060c0f;border-color:#1f6f78}
+#modal section{border-radius:14px;box-shadow:0 0 30px #1f6f7880;animation:naik .35s ease-out}
+@keyframes naik{from{opacity:0;transform:translateY(20px)}}
+/* ===== INTRO ===== */
+#intro{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;background:radial-gradient(#10303a,#000 70%);transition:opacity .6s}
+#intro.hilang{opacity:0;pointer-events:none}
+#intro h1{color:#fd0;font-size:clamp(24px,7vw,52px);text-shadow:0 0 18px #fd08;animation:judul 1s .9s both}
+#intro p{color:#8ee;animation:naik .8s 1.5s both}
+.lampu{display:flex;gap:10px;padding:8px 12px;border:2px solid #566;border-radius:20px;background:#000}
+.lampu i{width:18px;height:18px;border-radius:50%;background:#222}
+.lampu i:nth-child(1){animation:merah 3s both}.lampu i:nth-child(2){animation:kuning 3s both}.lampu i:nth-child(3){animation:hijau 3s both}
+@keyframes merah{0%,32%{background:#f22;box-shadow:0 0 14px #f22}33%,100%{background:#222}}
+@keyframes kuning{0%,32%{background:#222}33%,65%{background:#fd0;box-shadow:0 0 14px #fd0}66%,100%{background:#222}}
+@keyframes hijau{0%,65%{background:#222}66%,100%{background:#2f4;box-shadow:0 0 14px #2f4}}
+@keyframes judul{from{opacity:0;letter-spacing:.5em;transform:scale(.8)}}
+.rel{position:relative;width:100%;height:46px;border-bottom:4px solid #789;background:repeating-linear-gradient(90deg,transparent 0 16px,#345 16px 22px) bottom/100% 8px no-repeat}
+.kereta{position:absolute;bottom:6px;left:-330px;display:flex;gap:4px;animation:lewat 2.2s 1.9s ease-in forwards}
+.kereta i{width:76px;height:30px;border-radius:4px;background:linear-gradient(#eee 0 25%,#123 25% 60%,#eee 60% 75%,#e33 75%)}
+.kereta i:last-child{border-radius:4px 22px 4px 4px}
+@keyframes lewat{to{left:100%}}
 </style>
 </head>
 <body>
+<div id="intro"><div class="lampu"><i></i><i></i><i></i></div><h1>PPKA Simulator</h1><p>Stasiun Dawuan (DWN)</p><div class="rel"><div class="kereta"><i></i><i></i><i></i><i></i></div></div><p>Ketuk untuk lewati</p></div>
 <header>
 <b>DWN</b><span>DAWUAN</span><span id="jam">06:00:00</span>
 <button id="bMulai">Mulai</button><button id="bPause">Pause</button>
@@ -227,6 +260,10 @@ function putaran(now){const dt=Math.min(.1,(now-lalu)/1000);lalu=now;
  if(jalan){for(let i=0;i<laju&&jalan;i++)langkah(dt);gambar();if(++hitung%12==0)panel()}
  requestAnimationFrame(putaran)}
 reset();awal();requestAnimationFrame(putaran);
+
+/* ===== INTRO ===== */
+const tutupIntro=()=>$('intro').classList.add('hilang');
+$('intro').onclick=tutupIntro;setTimeout(tutupIntro,4300);
 </script>
 </body>
 </html>

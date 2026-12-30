@@ -1,9 +1,9 @@
 plugins { id 'com.android.application' }
 android {
-    namespace 'id.ppka.dawuan'
+    namespace 'id.ppka.simulator'
     compileSdk 34
     defaultConfig {
-        applicationId 'id.ppka.dawuan'
+        applicationId 'id.ppka.simulator'
         minSdk 24
         targetSdk 34
         versionCode 1
