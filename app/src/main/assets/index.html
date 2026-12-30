@@ -226,8 +226,18 @@ function gambar(){
   for(let i=0;i<n;i++){const a=t.u-i*p;h+=garis(t.d,L,t.T,Math.max(0,a-p+4),Math.min(1000,a),i?(t.jenis=='P'?(i%2?'#d44':'#38d'):t.jenis?'#a98':t.stop?'#e8e8e8':'#f80'):(t.jenis?'#fd0':'#0cf'),11)}
   if(t.u>20){const x=Math.max(45,Math.min(955,X(t.d,t.u-t.len/2))),y=yAt(L,t.T,t.u-t.len/2);h+=teks(x,y+19,`KA ${t.no} ${t.d=='E'?'▶':'◀'}`,'#0ff')}}
  for(const[n,[x,y]]of Object.entries(WESEL))h+=`<g data-s="${n}"><circle cx="${x}" cy="${y}" r="13" fill="transparent"/>${teks(x,y+4,n+(posisi[n]?'⤡':''),weselKunci(n)?'#fff':'#999')}</g>`;
- for(const[id,s]of Object.entries(SIN)){const k=s.d=='E'?-1:1;
-  h+=`<g data-s="${id}" style="cursor:pointer"><circle cx="${s.x}" cy="${s.y}" r="17" fill="transparent" stroke="${asal==id?'#0ff':'none'}" stroke-width="2"/><path d="M${s.x} ${s.y}h${k*14}v-6v12" stroke="#ccc" fill="none"/><circle cx="${s.x}" cy="${s.y}" r="7" fill="${aspek(id)}" stroke="#fff"/>${teks(s.x+k*7,s.y-10,id,'#ddd',10)}</g>`}
+ /* sinyal masuk: tiang + 3 lampu + indikator belah ketupat; sinyal keluar: 2 lampu */
+ for(const[id,s]of Object.entries(SIN)){const x=s.x,w=aspek(id),pilih=asal==id?'#0ff':'#667';
+  const lampu=(y,c,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${w==c?c:'#1c1c1c'}" stroke="#555"/>`;
+  h+=`<g data-s="${id}" style="cursor:pointer">`;
+  if(s.k=='in'){const o=s.d=='E'?208:40,akhir=s.d=='E'?o+80:126,r=cari(s.d,'in'),belok=r&&!r.ka&&r.lepas==null&&(r.T==1||r.T==4);
+   h+=`<rect x="${x-20}" y="${o-2}" width="40" height="76" fill="transparent"/><path d="M${x} ${o+63}V${akhir}" stroke="#fb0" stroke-width="4"/><path d="M${x} ${o+63}V${akhir}" stroke="#000" stroke-width="4" stroke-dasharray="4 5"/>`
+    +`<path d="M${x} ${o}l12 11l-12 11l-12-11z" fill="#111" stroke="${pilih}"/>${belok?teks(x,o+15,'3','#fff',12):''}`
+    +`<rect x="${x-10}" y="${o+20}" width="20" height="46" rx="9" fill="#111" stroke="${pilih}" stroke-width="1.5"/>`
+    +lampu(o+29,'#2e4',5.5)+lampu(o+43,'#fd0',5.5)+lampu(o+57,'#e22',5.5)+teks(x+25,o+58,id,'#fff',11)}
+  else h+=`<rect x="${x-17}" y="${s.y-17}" width="34" height="32" fill="transparent"/><rect x="${x-8}" y="${s.y-15}" width="16" height="28" rx="7" fill="#111" stroke="${pilih}" stroke-width="1.5"/>`
+    +lampu(s.y-8,'#2e4',5)+lampu(s.y+5,'#e22',5)+teks(x+(s.d=='E'?21:-21),s.y+3,id,'#ddd',10);
+  h+='</g>'}
  for(const[id,x,y]of[['KOS',5,82],['CKP',935,220]])h+=`<g data-s="${id}" style="cursor:pointer"><rect x="${x}" y="${y}" width="60" height="32" fill="#253" stroke="#5f5"/>${teks(x+30,y+21,id,'#fff',14)}</g>`;
  rute.filter(r=>r.lepas!=null).forEach((r,i)=>h+=teks(500,20+i*16,`TPR ${r.zona=='B'?'barat':'timur'}: lepas ${Math.ceil(r.lepas)} dtk`,'#f80',14));
  $('map').innerHTML=h}
