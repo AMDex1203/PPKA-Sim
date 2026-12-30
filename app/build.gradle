@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' }
 android {
-    namespace 'id.ppka.simulator'
+    namespace 'id.ppka.dawuan'
     compileSdk 34
     defaultConfig {
         applicationId 'id.ppka.simulator'
