@@ -110,10 +110,13 @@ if(s.k=='out')return'#2e4';return cari(s.d,'out',r.T)?'#2e4':'#fd0'}
 /* ===== RUTE (interlocking) ===== */
 let rute=[],asal=null,modeTPR=false,modeTUR=false;
 const terisi=(T,kecuali)=>KA.some(t=>t!=kecuali&&t.T==T&&(!t.pOut||t.u-t.len<680));
+/* true jika kereta berikutnya dari arah d adalah KA langsung */
+function langsung(d){const t=KA.find(t=>t.d==d&&!t.pIn);if(t)return!t.stop;const j=GAPEKA.slice(idx).find(j=>j[3]==d);return!!j&&!j[5]}
 function bentuk(d,k,T,diam){
  const L=d=='E'?3:2,zona=(d=='E')==(k=='in')?'B':'T',lo=Math.min(L,T),hi=Math.max(L,T);
  let salah='';
  if(rute.some(r=>r.zona==zona&&lo<=Math.max(r.T,r.d=='E'?3:2)&&hi>=Math.min(r.T,r.d=='E'?3:2)))salah='konflik dengan rute terkunci';
+ else if(k=='in'&&(T==1||T==4)&&langsung(d))salah='KA langsung wajib lewat Jalur 2 atau 3';
  else if(k=='in'&&terisi(T))salah='Jalur '+T+' terisi kereta';
  else if(k=='in'&&rute.some(r=>r.k=='in'&&r.T==T))salah='Jalur '+T+' sudah dipesan rute lawan';
  else if(k=='out'&&KA.some(t=>t.d==d&&t.pOut&&t.u-t.len<1000))salah='petak depan masih terisi';
@@ -145,17 +148,19 @@ function klik(id){
 const GAPEKA=[
 [3,329,'Walahar','E','Cikarang–Purwakarta',1],[40,330,'Walahar','W','Purwakarta–Cikarang',1],
 [85,23,'Argo Parahyangan','E','Gambir–Bandung',0],[125,401,'Jatiluhur','E','Cikarang–Cikampek',1],
+[145,2512,'Peti Kemas','E','Tanjung Priok–Surabaya',0,'P'],
 [165,402,'Jatiluhur','W','Cikampek–Cikarang',1],[210,18,'Argo Cheribon','W','Cirebon–Gambir',0],
 [250,331,'Walahar','E','Cikarang–Purwakarta',1],[290,52,'Taksaka','W','Yogyakarta–Gambir',0],
+[315,2703,'Semen','W','Cirebon–Jakarta',0,'B'],
 [335,269,'Serayu','E','Pasar Senen–Purwokerto',0],[375,332,'Walahar','W','Purwakarta–Cikarang',1]];
 let KA=[],waktu,skor,telat,selesai,idx,jalan=false,mulai=false,laju=1;
 function muncul(){const j=GAPEKA[idx];if(!j||waktu<j[0]||KA.some(t=>t.d==j[3]&&!t.pIn))return;
- const[,no,nama,d,rel,stop]=j;idx++;
- KA.push({no,nama,d,rel,stop,u:0,v:30,len:stop?130:180,T:d=='E'?3:2,pIn:false,pOut:false,tunggu:0,dwell:null,sudah:!stop,late:false,spad:false,st:'masuk',batas:j[0]+25});
+ const[,no,nama,d,rel,stop,jenis]=j;idx++;
+ KA.push({no,nama,d,rel,stop,jenis,u:0,v:30,len:jenis?240:stop?130:180,T:d=='E'?3:2,pIn:false,pOut:false,tunggu:0,dwell:null,sudah:!stop,late:false,spad:false,st:'masuk',batas:j[0]+25});
  catat(`DWN, KA ${no} ${nama} dari ${d=='E'?'Kosambi':'Cikampek'} mendekat`,'#5f5')}
 function gerak(t,dt){
  const L=t.d=='E'?3:2;
- let target=1e4,maks=t.stop?35:45;
+ let target=1e4,maks=t.jenis?28:t.stop?35:45;
  if(!t.pIn){const r=cari(t.d,'in');if(!r||r.lepas!=null||r.ka)target=145;else if(!cari(t.d,'out',r.T))maks=Math.min(maks,t.u>100?22:35)}
  else{
   if(!t.sudah)target=640;
@@ -169,12 +174,14 @@ function gerak(t,dt){
  t.u+=t.v*dt;
  if(t.u>target&&t.v<12&&!t.spad){t.u=target;t.v=0}
  if(!t.sudah&&t.pIn&&t.u>=637&&t.v<6){t.v=0;t.dwell=30}
- if(t.v<1){t.tunggu+=dt;t.st='menunggu sinyal';if(t.tunggu>20&&!t.late){t.late=true;telat++;nilai(-10,`KA ${t.no} terlambat menunggu sinyal`)}}
+ if(t.v<1){t.tunggu+=dt;t.st='menunggu sinyal';if(t.tunggu>20&&!t.late){t.late=true;telat++;nilai(-10,`KA ${t.no} terlambat menunggu sinyal`);
+ const h=KA.find(o=>o!=t&&o.d==t.d&&o.stop&&o.pIn&&!o.pOut&&(o.T==2||o.T==3));
+ if(h)nilai(-10,`KA ${t.no} tertahan oleh KA ${h.no} di Jalur ${h.T}`)}}
  else t.st=t.pOut?(t.u>850?'keluar stasiun':'berangkat'):'masuk';
  /* lewat sinyal masuk */
  if(!t.pIn&&t.u>150){const r=cari(t.d,'in');
   if(r&&r.lepas==null&&!r.ka){t.pIn=true;t.spad=false;t.T=r.T;r.ka=t;t.batas=waktu+35;
-   const benar=t.stop?(r.T==1||r.T==4):(r.T==2||r.T==3);
+   const benar=t.stop||r.T==2||r.T==3;
    nilai(benar?10:-15,`KA ${t.no} masuk Jalur ${r.T}${benar?'':' (salah jalur!)'}`);
    if(benar&&!t.late)nilai(5,'Tepat waktu')}
   else spad(t,150,'J'+(t.d=='E'?10:20))}
@@ -188,7 +195,7 @@ function spad(t,u,id){t.u=u+1;t.v=0;if(!t.spad){t.spad=true;nilai(-50,`⚠ SPAD!
 function langkah(dt){
  waktu+=dt;muncul();
  for(const t of[...KA]){gerak(t,dt);
-  if(t.u-t.len>1000){KA.splice(KA.indexOf(t),1);selesai++;catat(`KA ${t.no} selesai (${selesai}/10)`)}}
+  if(t.u-t.len>1000){KA.splice(KA.indexOf(t),1);selesai++;catat(`KA ${t.no} selesai (${selesai}/${GAPEKA.length})`)}}
  for(const r of[...rute]){
   const lewat=r.ka&&r.ka.u-r.ka.len>(r.k=='in'?320:850);
   if(r.lepas!=null)r.lepas-=dt;
@@ -197,13 +204,13 @@ function langkah(dt){
  if(modeTUR)for(const t of KA)if(!t.stop){const T=t.d=='E'?3:2;
   if(!t.pIn&&!cari(t.d,'in'))bentuk(t.d,'in',T,true);
   if(!t.pOut&&(t.T==T)&&(cari(t.d,'in',T)||t.pIn)&&!cari(t.d,'out',T))bentuk(t.d,'out',T,true)}
- if(selesai==10)akhir()}
+ if(selesai==GAPEKA.length)akhir()}
 
 /* ===== SKOR ===== */
 function nilai(n,pesan){skor+=n;catat(`${pesan} (${n>0?'+':''}${n})`,n<0?'#f66':'#fd0')}
 const jam=s=>new Date((21600+Math.floor(s))*1000).toISOString().substr(11,8);
 function catat(p,c='#5f5'){$('log').insertAdjacentHTML('afterbegin',`<p style="color:${c}">${jam(waktu)} ${p}</p>`);if($('log').children.length>60)$('log').lastChild.remove()}
-function akhir(){jalan=false;const g=skor>=270?'S':skor>=210?'A':skor>=130?'B':'C';
+function akhir(){jalan=false;const g=skor>=320?'S':skor>=250?'A':skor>=160?'B':'C';
  modal(`<h2>Dinasan selesai: nilai ${g}</h2><p>Skor ${skor}. Kereta terlambat: ${telat}.</p><br><button onclick="reset();start()">Ulangi</button>`)}
 
 /* ===== TAMPILAN ===== */
@@ -211,8 +218,8 @@ function gambar(){
  let h=statis;
  for(const r of rute){const L=r.d=='E'?3:2;h+=garis(r.d,L,r.T,r.k=='in'?150:670,r.k=='in'?680:1000,r.lepas!=null?'#a80':'#ffc',5)}
  for(const t of KA){const L=t.d=='E'?3:2;h+=garis(t.d,L,t.T,Math.max(0,t.u-t.len),Math.min(1000,t.u),'#f22',6);
-  const n=t.stop?4:6,p=t.len/n;
-  for(let i=0;i<n;i++){const a=t.u-i*p;h+=garis(t.d,L,t.T,Math.max(0,a-p+4),Math.min(1000,a),i?(t.stop?'#e8e8e8':'#f80'):'#0cf',11)}
+  const n=t.jenis?7:t.stop?4:6,p=t.len/n;
+  for(let i=0;i<n;i++){const a=t.u-i*p;h+=garis(t.d,L,t.T,Math.max(0,a-p+4),Math.min(1000,a),i?(t.jenis=='P'?(i%2?'#d44':'#38d'):t.jenis?'#a98':t.stop?'#e8e8e8':'#f80'):(t.jenis?'#fd0':'#0cf'),11)}
   if(t.u>20){const x=Math.max(45,Math.min(955,X(t.d,t.u-t.len/2))),y=yAt(L,t.T,t.u-t.len/2);h+=teks(x,y+19,`KA ${t.no} ${t.d=='E'?'▶':'◀'}`,'#0ff')}}
  for(const[n,[x,y]]of Object.entries(WESEL))h+=`<g data-s="${n}"><circle cx="${x}" cy="${y}" r="13" fill="transparent"/>${teks(x,y+4,n+(posisi[n]?'⤡':''),weselKunci(n)?'#fff':'#999')}</g>`;
  for(const[id,s]of Object.entries(SIN)){const k=s.d=='E'?-1:1;
@@ -229,7 +236,7 @@ function modal(h){$('isi').innerHTML=h;$('modal').style.display='flex'}
 const panduan=`<h2>PPKA Simulator Dawuan</h2><ol>
 <li>Rute masuk: klik J10 (dari KOS) atau J20 (dari CKP), lalu sinyal keluar di jalur tujuan (J1n atau J2n).</li>
 <li>Rute keluar: klik sinyal keluar, lalu tombol CKP atau KOS.</li>
-<li>Commuter Line masuk Jalur 1 atau 4. KA langsung lewat Jalur 2 atau 3.</li>
+<li>KA lokal boleh berhenti di jalur mana saja, asal kereta di belakangnya tidak tertahan. KA langsung dan barang wajib lewat Jalur 2 atau 3.</li>
 <li>Batalkan: tekan TPR, klik sinyal asal rute. Hati-hati SPAD bila kereta sudah dekat.</li>
 <li>TUR: rute otomatis untuk KA langsung.</li>
 <li>Saat Pause, rute tetap bisa dibentuk. Cubit untuk zoom, geser untuk menggeser.</li></ol>`;
