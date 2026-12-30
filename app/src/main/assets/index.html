@@ -109,7 +109,7 @@ if(s.k=='out')return'#2e4';return cari(s.d,'out',r.T)?'#2e4':'#fd0'}
 
 /* ===== RUTE (interlocking) ===== */
 let rute=[],asal=null,modeTPR=false,modeTUR=false;
-const terisi=(T,kecuali)=>KA.some(t=>t!=kecuali&&t.T==T&&(!t.pOut||t.u-t.len<680));
+const terisi=(T,kecuali)=>KA.some(t=>t!=kecuali&&t.pIn&&t.T==T&&(!t.pOut||t.u-t.len<680));
 /* true jika kereta berikutnya dari arah d adalah KA langsung */
 function langsung(d){const t=KA.find(t=>t.d==d&&!t.pIn);if(t)return!t.stop;const j=GAPEKA.slice(idx).find(j=>j[3]==d);return!!j&&!j[5]}
 function bentuk(d,k,T,diam){
@@ -125,6 +125,9 @@ function bentuk(d,k,T,diam){
  for(const[n,v]of weselRute(r))posisi[n]=v;
  const nama=d=='E'?(k=='in'?'J10 → J1'+T:'J1'+T+' → CKP'):(k=='in'?'J20 → J2'+T:'J2'+T+' → KOS');
  catat('Rute '+nama+' terbentuk & terkunci','#fff');return true}
+function tembus(d){const urut=d=='E'?[3,2]:[2,3];
+ for(const T of urut)if(bentuk(d,'in',T,true)){bentuk(d,'out',T);return}
+ bentuk(d,'in',urut[0])}
 function batal(id){const s=SIN[id],r=cari(s.d,s.k,s.T);
  if(!r)return catat('Tidak ada rute di '+id);
  if(r.lepas!=null)return;
@@ -141,6 +144,7 @@ function klik(id){
  const a=SIN[asal];
  if(a.k=='in'&&SIN[id]&&SIN[id].d==a.d)bentuk(a.d,'in',SIN[id].T);
  else if(a.k=='out'&&id==(a.d=='E'?'CKP':'KOS'))bentuk(a.d,'out',a.T);
+ else if(a.k=='in'&&id==(a.d=='E'?'CKP':'KOS'))tembus(a.d);
  else catat('Tujuan tidak cocok dengan '+asal,'#f66');
  asal=null;$('info').textContent='Klik sinyal asal, lalu tujuan.';gambar()}
 
@@ -235,6 +239,7 @@ function panel(){$('jam').textContent=jam(waktu);$('skor').textContent='Skor '+s
 function modal(h){$('isi').innerHTML=h;$('modal').style.display='flex'}
 const panduan=`<h2>PPKA Simulator Dawuan</h2><ol>
 <li>Rute masuk: klik J10 (dari KOS) atau J20 (dari CKP), lalu sinyal keluar di jalur tujuan (J1n atau J2n).</li>
+<li>Jalan langsung: klik J10 lalu CKP, atau J20 lalu KOS.</li>
 <li>Rute keluar: klik sinyal keluar, lalu tombol CKP atau KOS.</li>
 <li>KA lokal boleh berhenti di jalur mana saja, asal kereta di belakangnya tidak tertahan. KA langsung dan barang wajib lewat Jalur 2 atau 3.</li>
 <li>Batalkan: tekan TPR, klik sinyal asal rute. Hati-hati SPAD bila kereta sudah dekat.</li>
