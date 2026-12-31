@@ -38,29 +38,34 @@ table{width:100%;border-collapse:collapse;font-size:11px}td{padding:2px 4px;bord
 @keyframes naik{from{opacity:0;transform:translateY(16px)}}
 #putar{display:none;color:#ffc531;text-align:center;padding:3px}
 @media (orientation:portrait) and (max-width:700px){#putar{display:block}}
-/* ===== INTRO ===== */
-#intro{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;background:radial-gradient(#10303a,#000 70%);transition:opacity .6s}
+/* ===== INTRO VIDEO ===== */
+#intro{position:fixed;inset:0;z-index:9;background:#050e32;transition:opacity .5s}
 #intro.hilang{opacity:0;pointer-events:none}
-#intro h1{color:#fd0;font-size:clamp(24px,7vw,52px);text-shadow:0 0 18px #fd08;animation:judul 1s .9s both}
-#intro p{color:#8ee;animation:naik .8s 1.5s both}
-.lampu{display:flex;gap:10px;padding:8px 12px;border:2px solid #566;border-radius:20px;background:#000}
-.lampu i{width:18px;height:18px;border-radius:50%;background:#222}
-.lampu i:nth-child(1){animation:merah 3s both}.lampu i:nth-child(2){animation:kuning 3s both}.lampu i:nth-child(3){animation:hijau 3s both}
-@keyframes merah{0%,32%{background:#f22;box-shadow:0 0 14px #f22}33%,100%{background:#222}}
-@keyframes kuning{0%,32%{background:#222}33%,65%{background:#fd0;box-shadow:0 0 14px #fd0}66%,100%{background:#222}}
-@keyframes hijau{0%,65%{background:#222}66%,100%{background:#2f4;box-shadow:0 0 14px #2f4}}
-@keyframes judul{from{opacity:0;letter-spacing:.5em;transform:scale(.8)}}
-.rel{position:relative;width:100%;height:46px;border-bottom:4px solid #789;background:repeating-linear-gradient(90deg,transparent 0 16px,#345 16px 22px) bottom/100% 8px no-repeat}
-.kereta{position:absolute;bottom:6px;left:-330px;display:flex;gap:4px;animation:lewat 2.2s 1.9s ease-in forwards}
-.kereta i{width:76px;height:30px;border-radius:4px;background:linear-gradient(#eee 0 25%,#123 25% 60%,#eee 60% 75%,#e33 75%)}
-.kereta i:last-child{border-radius:4px 22px 4px 4px}
-@keyframes lewat{to{left:100%}}
+#vid{width:100%;height:100%;object-fit:contain}
+#intro p{position:absolute;right:12px;bottom:8px;color:#aac8ff;font-size:11px}
+/* ===== TEMA BIRU-ORANYE ===== */
+html,body{background:#07164a}
+header{background:linear-gradient(#123392,#0b2066);border-bottom:2px solid #ff8a1e}
+header img{width:36px;height:36px}header b{background:none;color:#fff;font-style:italic;font-size:15px;padding:0}
+button{background:linear-gradient(#23479f,#142f78);border-color:#3d6bd6;color:#fff;border-radius:5px}
+button.on{background:linear-gradient(#ffa33c,#f26d0c);border-color:#ffb867;color:#fff}
+#bSkip{border-color:#ff8a1e;color:#ffb867}.seg button{border-radius:0}
+#skor{color:#ffa33c}
+#map{background:radial-gradient(#12307c,#050f38)}
+#map polyline[stroke="#8a949a"]{stroke:#93acec}
+#map rect[fill="#233"]{fill:#1a3b96;stroke:#ff8a1e}
+#map rect[fill="#253"]{fill:#f26d0c;stroke:#fff}
+#info{background:#0b2066e6;border-color:#ff8a1e}.zoom button{background:#142f78cc}
+#bawah{background:#07164a}#bawah div{background:#0c2263;border-color:#2b51b5}td{border-color:#24429a}
+#modal{background:#040b2ce8}
+#modal section{background:linear-gradient(#10307f,#091b58);border-color:#3d6bd6;border-top-color:#ff8a1e;border-radius:8px}
+#modal h2{font-style:italic;color:#fff;font-size:20px}.kartu small{color:#a9c1ff}
 </style>
 </head>
 <body>
-<div id="intro"><div class="lampu"><i></i><i></i><i></i></div><h1>PPKA Simulator</h1><p>Stasiun Dawuan (DWN)</p><div class="rel"><div class="kereta"><i></i><i></i><i></i><i></i></div></div><p>Ketuk untuk lewati</p></div>
+<div id="intro"><video id="vid" src="intro.mp4" autoplay playsinline preload="auto"></video><p>Ketuk untuk lewati</p></div>
 <header>
-<b>DWN</b><div class="wk"><span id="jam">00:00:00</span><small id="next">Stasiun Dawuan</small></div>
+<img src="icon.png" alt=""><b>DWN</b><div class="wk"><span id="jam">00:00:00</span><small id="next">Stasiun Dawuan</small></div>
 <button id="bSkip" disabled>⏭ Skip</button><i class="sp"></i>
 <button id="bPause">❚❚</button><span class="seg"><button data-v="1" class="on">1x</button><button data-v="2">2x</button><button data-v="5">5x</button><button data-v="10">10x</button><button data-v="30">30x</button></span>
 <button id="bTPR">TPR</button><button id="bTUR">TUR</button><span id="skor">Skor 0</span><button id="bMenu">☰</button>
@@ -155,9 +160,15 @@ const SEMUA=`0028 36 Argo Anjasmoro,E,L,115;0108 80F Gajayana Fakultatif,E,L,115
 1813 52 Brawijaya,E,L,110;1818 290 Jayakarta,E,L,100;1830 379 Walahar,W,B,90;1833 334 Cikuray,E,L,90;1938 58 Sembrani,E,L,115;1946 380 Walahar,E,B,90;1958 134 Parahyangan,E,L,100;2016 50 Gajayana,E,L,115;2033 124 Cakrabuana,E,L,110;2058 4 Anggrek,E,L,120;2113 28 Muria,E,L,110;2133 14 Argo Lawu,E,L,115;2140 2600 KA Pupuk,W,S,60;2203 42 Pandalungan,E,L,110;2210 384 Jatiluhur,E,B,90;2303 34 Taksaka,E,L,115;2318 92 Jayabaya,E,L,100;2328 120 Gunung Jati,E,L,110;2338 62 Manahan,E,L,110`.split(/[;\n]/).map(b=>{const[a,d,k,v]=b.split(','),m=a.match(/^(\d\d)(\d\d) (\S+) (.+)$/),brg=k=='S';
  return[m[1]*3600+m[2]*60,m[3],m[4],d,d=='E'?'Ke timur':'Ke Cikarang',k=='B'?1:0,brg?(/Cargo|Kalmas/.test(m[4])?'P':'B'):null,brg,+v]});
 const DINAS=[['Dini hari',0,6],['Pagi',6,12],['Siang',12,18],['Malam',18,24],['24 jam',0,24]];
-let GAPEKA=SEMUA,jd=0;
+let GAPEKA=SEMUA,jd=0,sibuk=true;
+/* tiap KA jarak jauh/barang ke timur punya KA balasan ke barat 4 menit kemudian */
+const daftar=(a,b)=>{const l=SEMUA.filter(j=>j[0]>=a*3600&&j[0]<b*3600);
+ return sibuk?l.concat(l.filter(j=>j[3]=='E'&&!j[5]).map(j=>[j[0]+240,String(parseInt(j[1])-1),j[2],'W','Ke barat',0,j[6],j[7],j[8]])).sort((x,y)=>x[0]-y[0]):l};
 let KA=[],waktu,skor,telat,selesai,idx,jalan=false,mulai=false,laju=1;
-function muncul(){const j=GAPEKA[idx];if(!j||jd<j[0]-60||KA.some(t=>t.d==j[3]&&!t.pIn))return;
+function muncul(){
+ const k=GAPEKA.findIndex((j,i)=>i>=idx&&jd>=j[0]-60&&!KA.some(t=>t.d==j[3]&&!t.pIn));
+ if(k>idx)GAPEKA.splice(idx,0,...GAPEKA.splice(k,1));
+ const j=GAPEKA[idx];if(!j||jd<j[0]-60||KA.some(t=>t.d==j[3]&&!t.pIn))return;
  const[,no,nama,d,rel,stop,jenis,susul,kmh]=j;idx++;
  KA.push({no,nama,d,rel,stop,jenis,susul,kmh,urut:idx,u:0,v:30,len:jenis?240:stop?130:180,T:d=='E'?3:2,pIn:false,pOut:false,tunggu:0,dwell:null,sudah:!stop,late:false,spad:false,st:'masuk',batas:waktu+25});
  catat(`DWN, KA ${no} ${nama} dari ${d=='E'?'Kosambi':'Cikampek'} mendekat`,'#5f5')}
@@ -265,10 +276,10 @@ const panduan=`<h2>PPKA Simulator Dawuan</h2><ol>
 <li>Skip: saat stasiun sepi, lompat ke 10 menit sebelum KA berikutnya.</li>
 <li>TUR: rute otomatis untuk KA langsung.</li>
 <li>Saat Pause, rute tetap bisa dibentuk. Cubit untuk zoom, geser untuk menggeser.</li></ol>`;
-function start(i){if(i!=null){const[,a,b]=DINAS[i];GAPEKA=SEMUA.filter(j=>j[0]>=a*3600&&j[0]<b*3600);jd=GAPEKA[0][0]-90}
+function start(i){if(i!=null){const[,a,b]=DINAS[i];GAPEKA=daftar(a,b);jd=GAPEKA[0][0]-90}
  mulai=jalan=true;$('modal').style.display='none';$('bPause').textContent='❚❚';panel()}
 function reset(){KA=[];rute=[];posisi={};waktu=skor=telat=selesai=idx=jd=0;GAPEKA=SEMUA;jalan=mulai=modeTPR=modeTUR=false;asal=null;$('bTPR').className=$('bTUR').className='';$('log').innerHTML='';$('bPause').textContent='❚❚';catat('PPKA DWN siap dinas');gambar();panel()}
-function awal(){modal(panduan+'<p>Pilih dinas:</p><div class="kartu">'+DINAS.map(([n,a,b],i)=>`<button onclick="start(${i})">${n}<small>${String(a).padStart(2,'0')}–${String(b).padStart(2,'0')} · ${SEMUA.filter(j=>j[0]>=a*3600&&j[0]<b*3600).length} KA</small></button>`).join('')+'</div>')}
+function awal(){modal(panduan+'<button class="'+(sibuk?'on':'')+'" onclick="sibuk=!sibuk;awal()">Mode Sibuk: '+(sibuk?'AKTIF':'MATI')+'</button><p>Pilih dinas:</p><div class="kartu">'+DINAS.map(([n,a,b],i)=>`<button onclick="start(${i})">${n}<small>${String(a).padStart(2,'0')}–${String(b).padStart(2,'0')} · ${daftar(a,b).length} KA</small></button>`).join('')+'</div>')}
 $('bSkip').onclick=()=>{if(!bisaSkip())return;jd=GAPEKA[idx][0]-600;catat('Lompat waktu: 10 menit sebelum KA '+GAPEKA[idx][1],'#35d0ba');panel()};
 $('bPause').onclick=()=>{if(!mulai)return;jalan=!jalan;$('bPause').textContent=jalan?'❚❚':'▶'};
 $('bMenu').onclick=()=>{const tadi=jalan;jalan=false;
@@ -296,8 +307,9 @@ function putaran(now){const dt=Math.min(.1,(now-lalu)/1000);lalu=now;
 reset();awal();requestAnimationFrame(putaran);
 
 /* ===== INTRO ===== */
-const tutupIntro=()=>$('intro').classList.add('hilang');
-$('intro').onclick=tutupIntro;setTimeout(tutupIntro,4300);
+const vid=$('vid'),tutupIntro=()=>{$('intro').classList.add('hilang');if(vid.pause)vid.pause()};
+$('intro').onclick=tutupIntro;vid.onended=vid.onerror=tutupIntro;setTimeout(tutupIntro,8000);
+if(vid.play)vid.play().catch(()=>{vid.muted=true;vid.play().catch(tutupIntro)});
 </script>
 </body>
 </html>

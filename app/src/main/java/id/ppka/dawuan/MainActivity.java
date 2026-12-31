@@ -12,6 +12,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
     }
