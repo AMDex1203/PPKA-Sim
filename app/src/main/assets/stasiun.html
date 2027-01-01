@@ -1,10 +1,15 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PPKA Simulator</title><link rel="stylesheet" href="tema.css"></head>
-<body><h1 class="masuk">Pilih <span>Stasiun</span></h1><div class="jendela"><div id="trek"></div></div>
+<body><style>.st{height:min(56vh,230px)}.st svg{width:200px;height:min(20vh,74px)}</style><h1 class="masuk">Pilih <span>Stasiun</span></h1><div class="jendela"><div id="trek"></div></div>
 <div class="baris"><button onclick="location.href='menu.html'">Menu</button><button onclick="geserKe(pst-1)">◀</button><button id="pakai" onclick="masuk()">Masuk</button><button onclick="geserKe(pst+1)">▶</button></div><script src="app.js"></script><script>latar();/* urut barat ke timur */
-const ST=[['KARAWANG','KW'],['KLARI','KLI'],['KOSAMBI','KOS'],['DAWUAN','DWN',1],['CIKAMPEK','CKP']];let pst=3,x0=null;
-trek.innerHTML=ST.map(([n,k,s],i)=>`<div class="st" onclick="geserKe(${i})"><b>${n}</b><small>Stasiun ${k}</small><em>${s?'● Siap dimainkan':'🔧 Tahap pengembangan'}</em></div>`).join('');
+/* [nama, kode, siap, jumlah jalur, cabang] */
+const ST=[['KARAWANG','KW',0,5],['KLARI','KLI',0,3],['KOSAMBI','KOS',0,3],['DAWUAN','DWN',1,4],['CIKAMPEK','CKP',1,6,1]];
+let pst=S.st??3,x0=null;
+function peta(n,c){let h='<svg viewBox="0 0 200 70" fill="none" stroke="#8fb4ff" stroke-width="2">';const y=i=>6+i*(52/(n-1)),a=y(Math.floor((n-1)/2)),b=y(Math.floor((n-1)/2)+1);
+ h+=`<path d="M0 ${a}H200M0 ${b}H${c?150:200}"/>`;for(let i=0;i<n;i++){const m=y(i)<=a?a:b;if(y(i)!=a&&y(i)!=b)h+=`<path d="M30 ${m}L55 ${y(i)}H145L170 ${m}"/>`}
+ if(c)h+=`<path d="M150 ${b}H200M165 ${a}L200 68M150 ${b}L178 68" stroke="#ff8a1e"/>`;return h+`<rect x="70" y="${(a+b)/2-3}" width="60" height="6" fill="#ff8a1e" stroke="none"/></svg>`}
+trek.innerHTML=ST.map(([n,k,s,j,c],i)=>`<div class="st" onclick="geserKe(${i})"><b>${n}</b><small>Stasiun ${k} · ${j} jalur</small>${peta(j,c)}<em>${s?'● Siap dimainkan':'🔧 Tahap pengembangan'}</em></div>`).join('');
 function geserKe(i){pst=Math.max(0,Math.min(ST.length-1,i));trek.style.transform=`translateX(calc(50% - ${pst*270+135}px))`;
  [...trek.children].forEach((e,n)=>e.className=n==pst?'st pilih':'st');const s=ST[pst][2];pakai.disabled=!s;pakai.className=s?'on':'';pakai.textContent=s?'Masuk':'Segera hadir'}
-const masuk=()=>{if(ST[pst][2])location.href='game.html'};
-onpointerdown=e=>x0=e.clientX;onpointerup=e=>{if(x0!=null&&Math.abs(e.clientX-x0)>40)geserKe(pst+(e.clientX<x0?1:-1));x0=null};geserKe(3)</script></body></html>
+const masuk=()=>{if(ST[pst][2]){S.st=pst;simpan();location.href='game.html#'+ST[pst][1]}};
+onpointerdown=e=>x0=e.clientX;onpointerup=e=>{if(x0!=null&&Math.abs(e.clientX-x0)>40)geserKe(pst+(e.clientX<x0?1:-1));x0=null};geserKe(pst)</script></body></html>

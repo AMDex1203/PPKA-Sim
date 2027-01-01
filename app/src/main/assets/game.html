@@ -60,7 +60,7 @@ body{padding-left:max(env(safe-area-inset-left),30px);padding-right:max(env(safe
 </head>
 <body>
 <header>
-<img src="icon.png" alt=""><b>DWN</b><div class="wk"><span id="jam">00:00:00</span><small id="next">Stasiun Dawuan</small></div>
+<img src="icon.png" alt=""><b id="kode">DWN</b><div class="wk"><span id="jam">00:00:00</span><small id="next">Siap dinas</small></div>
 <button id="bSkip" disabled>⏭ Skip</button><i class="sp"></i>
 <button id="bPause">❚❚</button><span class="seg"><button data-v="1" class="on">1x</button><button data-v="2">2x</button><button data-v="5">5x</button><button data-v="10">10x</button><button data-v="30">30x</button></span>
 <button id="bTPR">TPR</button><button id="bTUR">TUR</button><span id="skor">Skor 0</span><button id="bMenu">☰</button>
@@ -76,29 +76,38 @@ body{padding-left:max(env(safe-area-inset-left),30px);padding-right:max(env(safe
 const $=id=>document.getElementById(id);
 
 /* ===== MAP ===== u = jarak tempuh mendatar; kereta ke timur x=u, ke barat x=1000-u */
-const Y={1:70,2:130,3:200,4:260};
-function pts(L,T){const M=T<=2?2:3;return[[0,Y[L]],[190,Y[L]],[250,Y[M]],[265,Y[M]],[320,Y[T]],[680,Y[T]],[735,Y[M]],[750,Y[M]],[810,Y[L]],[1000,Y[L]]]}
+/* susunan emplasemen tiap stasiun: W/E = sepur lurus ke barat / ke timur */
+const PETA={DWN:{kode:'DWN',nama:'Dawuan',Y:{1:70,2:130,3:200,4:260},W:2,E:3,barat:'KOS',timur:['CKP'],asal:'Kosambi',peron:[92,222]},
+CKP:{kode:'CKP',nama:'Cikampek',Y:{1:50,2:95,3:140,4:200,5:245,6:290},W:3,E:4,barat:'DWN',timur:['CN','BD'],asal:'Dawuan',peron:[60,105,210,255],
+ olah:j=>{const b=/Parahyangan|Walahar|Jatiluhur|Papandayan|Pangandaran|Cikuray/.test(j[2]),n=[...j],kota=b?'Bandung':'Cirebon';
+  n[0]+=j[3]=='E'?300:-300;n[4]=(j[3]=='E'?'Ke ':'Dari ')+kota;n[9]=b?'BD':'CN';return n}}};
+let P=PETA.DWN;try{P=PETA[location.hash.slice(1)]||P}catch(e){}
+const Y=P.Y,JALUR=Object.keys(Y).map(Number),LU=d=>d=='E'?P.E:P.W,lurus=T=>T==P.W||T==P.E;
+function pts(L,T){const M=T<=P.W?P.W:P.E;return[[0,Y[L]],[190,Y[L]],[250,Y[M]],[265,Y[M]],[320,Y[T]],[680,Y[T]],[735,Y[M]],[750,Y[M]],[810,Y[L]],[1000,Y[L]]]}
 function yAt(L,T,u){const p=pts(L,T);if(u<=0)return p[0][1];for(let i=1;i<p.length;i++)if(u<=p[i][0]){const[a,b]=p[i-1],[c,d]=p[i];return b+(d-b)*(u-a)/(c-a)}return p[9][1]}
 const X=(d,u)=>d=='E'?u:1000-u;
-function garis(d,L,T,a,b,warna,w){if(b<=a)return'';const u=[a,...pts(L,T).map(p=>p[0]).filter(v=>v>a&&v<b),b];return`<polyline points="${u.map(v=>X(d,v)+','+yAt(L,T,v)).join(' ')}" fill="none" stroke="${warna}" stroke-width="${w}"/>`}
+function garis(d,L,T,a,b,warna,w,cab){if(b<=a)return'';const bd=cab=='BD',bp=pts(L,T).map(p=>p[0]);if(bd)bp.push(d=='E'?870:130);
+ const u=[a,...bp.sort((m,n)=>m-n).filter(v=>v>a&&v<b),b];
+ return`<polyline points="${u.map(v=>{const x=X(d,v);return x+','+(yAt(L,T,v)+(bd&&x>870?(x-870)*.77:0))}).join(' ')}" fill="none" stroke="${warna}" stroke-width="${w}"/>`}
 const teks=(x,y,t,c='#5f5',s=11)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${s}" text-anchor="middle">${t}</text>`;
 const statis=(()=>{let h='';
-for(const L of[2,3])for(const T of[1,2,3,4])h+=garis('E',L,T,0,1000,'#8a949a',3);
-for(const T of[1,2,3,4])h+=teks(500,Y[T]-9,'JALUR '+T+(T==1||T==4?' (belok)':' (lurus)'),'#fd0');
-for(const[y,n]of[[92,'PERON 1'],[222,'PERON 2']])h+=`<rect x="360" y="${y}" width="280" height="14" fill="#233" stroke="#577"/>`+teks(500,y+11,n,'#9cc',10);
-h+=`<path d="M720 260 L790 315 L930 315" fill="none" stroke="#667" stroke-width="3" stroke-dasharray="7 6"/>`+teks(860,332,'PT Pupuk Kujang (nonaktif)','#889');
-return h+teks(70,25,'◀ KOSAMBI / Cikarang','#fff',13)+teks(930,25,'CIKAMPEK ▶','#fff',13)})();
+for(const L of[P.W,P.E]){for(const T of JALUR)h+=garis('E',L,T,0,1000,'#8a949a',3);if(P.timur[1])h+=garis('E',L,L,870,1000,'#8a949a',3,'BD')}
+for(const T of JALUR)h+=teks(500,Y[T]-6,'JALUR '+T+(lurus(T)?' (lurus)':' (belok)'),'#fd0');
+P.peron.forEach((y,i)=>h+=`<rect x="360" y="${y}" width="280" height="13" fill="#233" stroke="#577"/>`+teks(500,y+10,'PERON '+(i+1),'#9cc',10));
+if(P.kode=='DWN')h+=`<path d="M720 260 L790 315 L930 315" fill="none" stroke="#667" stroke-width="3" stroke-dasharray="7 6"/>`+teks(860,332,'PT Pupuk Kujang (nonaktif)','#889')+teks(70,25,'◀ KOSAMBI / Cikarang','#fff',13)+teks(930,25,'CIKAMPEK ▶','#fff',13);
+else h+=teks(70,25,'◀ DAWUAN','#fff',13)+teks(930,25,'CIREBON ▶','#fff',13)+teks(850,334,'BANDUNG ▶','#fff',13);
+return h})();
 
 /* ===== WESEL ===== false = lurus, true = belok */
-const WESEL={W1:[292,100],W2:[218,165],W3:[292,230],W4:[708,100],W5:[782,165],W6:[708,230]};
+const WESEL={W1:[292,(Y[P.W]+Y[P.W-1])/2],W2:[218,(Y[P.W]+Y[P.E])/2],W3:[292,(Y[P.E]+Y[P.E+1])/2],W4:[708,(Y[P.W]+Y[P.W-1])/2],W5:[782,(Y[P.W]+Y[P.E])/2],W6:[708,(Y[P.E]+Y[P.E+1])/2]};
 let posisi={};
-function weselRute(r){const s=r.zona=='B'?['W1','W2','W3']:['W4','W5','W6'],L=r.d=='E'?3:2;
-return[[s[0],r.T==1],[s[1],(L==2)!=(r.T<=2)],[s[2],r.T==4]]}
+function weselRute(r){const s=r.zona=='B'?['W1','W2','W3']:['W4','W5','W6'],L=LU(r.d);
+return[[s[0],r.T<P.W],[s[1],(L==P.E)!=(r.T<=P.W)],[s[2],r.T>P.E]]}
 const weselKunci=w=>rute.some(r=>weselRute(r).some(([n])=>n==w));
 
 /* ===== SINYAL ===== 10/20 masuk; 1n keluar timur; 2n keluar barat */
-const SIN={J10:{x:150,y:226,d:'E',k:'in'},J20:{x:850,y:104,d:'W',k:'in'}};
-for(const T of[1,2,3,4]){SIN['J1'+T]={x:668,y:Y[T]-16,d:'E',k:'out',T};SIN['J2'+T]={x:332,y:Y[T]-16,d:'W',k:'out',T}}
+const SIN={J10:{x:150,y:Y[P.E]+26,d:'E',k:'in'},J20:{x:850,y:Y[P.W]-26,d:'W',k:'in'}};
+for(const T of JALUR){SIN['J1'+T]={x:668,y:Y[T]-16,d:'E',k:'out',T};SIN['J2'+T]={x:332,y:Y[T]-16,d:'W',k:'out',T}}
 const cari=(d,k,T)=>rute.find(r=>r.d==d&&r.k==k&&(T==null||r.T==T));
 function aspek(id){const s=SIN[id],r=cari(s.d,s.k,s.T);if(!r||r.lepas!=null||r.ka)return'#e22';
 if(s.k=='out')return'#2e4';return cari(s.d,'out',r.T)?'#2e4':'#fd0'}
@@ -107,25 +116,29 @@ if(s.k=='out')return'#2e4';return cari(s.d,'out',r.T)?'#2e4':'#fd0'}
 let rute=[],asal=null,modeTPR=false,modeTUR=false;
 const terisi=(T,kecuali)=>KA.some(t=>t!=kecuali&&t.pIn&&t.T==T&&(!t.pOut||t.u-t.len<680));
 /* sifat kereta berikutnya dari arah d */
-function berikut(d){const t=KA.find(t=>t.d==d&&!t.pIn);if(t)return t;const j=GAPEKA.slice(idx).find(j=>j[3]==d);return j&&{stop:j[5],susul:j[7]}}
-function bentuk(d,k,T,diam){
- const L=d=='E'?3:2,zona=(d=='E')==(k=='in')?'B':'T',lo=Math.min(L,T),hi=Math.max(L,T);
+function berikut(d){const t=KA.find(t=>t.d==d&&!t.pIn);if(t)return t;const j=GAPEKA.slice(idx).find(j=>j[3]==d);return j&&{stop:j[5],susul:j[7],cab:j[9]}}
+function bentuk(d,k,T,diam,cab){
+ const L=LU(d),zona=(d=='E')==(k=='in')?'B':'T',lo=Math.min(L,T),hi=Math.max(L,T);
  let salah='';
- if(rute.some(r=>r.zona==zona&&lo<=Math.max(r.T,r.d=='E'?3:2)&&hi>=Math.min(r.T,r.d=='E'?3:2)))salah='konflik dengan rute terkunci';
- else if(k=='in'&&(T==1||T==4)&&berikut(d)&&!berikut(d).stop&&!berikut(d).susul)salah='KA langsung wajib lewat Jalur 2 atau 3';
- else if(k=='in'&&(T==2||T==3)&&berikut(d)&&berikut(d).susul)salah='KA barang wajib disusul: masukkan ke Jalur 1 atau 4';
+ if(k=='out'&&d=='E'&&P.timur[1]){const t=KA.find(t=>t.d=='E'&&t.pIn&&!t.pOut&&t.T==T)||berikut(d);
+  if(t&&t.cab&&cab&&t.cab!=cab){if(!diam)catat(`Rute ditolak: KA ini tujuan ${t.cab=='BD'?'Bandung':'Cirebon'}, pilih tombol ${t.cab}`,'#f66');return false}
+  cab=cab||(t&&t.cab)||'CN'}else cab=undefined;
+ if(rute.some(r=>r.zona==zona&&lo<=Math.max(r.T,LU(r.d))&&hi>=Math.min(r.T,LU(r.d))))salah='konflik dengan rute terkunci';
+ else if(k=='in'&&!lurus(T)&&berikut(d)&&!berikut(d).stop&&!berikut(d).susul)salah='KA langsung wajib lewat sepur lurus (Jalur '+P.W+'/'+P.E+')';
+ else if(k=='in'&&lurus(T)&&berikut(d)&&berikut(d).susul)salah='KA barang wajib disusul: masukkan ke jalur belok';
  else if(k=='out'&&KA.some(t=>t.d==d&&t.T==T&&ditahan(t)))salah='KA barang belum disusul';
  else if(k=='in'&&terisi(T))salah='Jalur '+T+' terisi kereta';
  else if(k=='in'&&rute.some(r=>r.k=='in'&&r.T==T))salah='Jalur '+T+' sudah dipesan rute lawan';
  else if(k=='out'&&KA.some(t=>t.d==d&&t.pOut&&t.u-t.len<1000))salah='petak depan masih terisi';
  if(salah){if(!diam)catat('Rute ditolak: '+salah,'#f66');return false}
- const r={d,k,T,zona,ka:null,lepas:null};rute.push(r);
+ const r={d,k,T,zona,cab,ka:null,lepas:null};rute.push(r);
  for(const[n,v]of weselRute(r))posisi[n]=v;
- const nama=d=='E'?(k=='in'?'J10 → J1'+T:'J1'+T+' → CKP'):(k=='in'?'J20 → J2'+T:'J2'+T+' → KOS');
+ const nama=d=='E'?(k=='in'?'J10 → J1'+T:'J1'+T+' → '+(cab||P.timur[0])):(k=='in'?'J20 → J2'+T:'J2'+T+' → '+P.barat);
  catat('Rute '+nama+' terbentuk & terkunci','#fff');return true}
-function tembus(d){const urut=d=='E'?[3,2]:[2,3];
- for(const T of urut)if(bentuk(d,'in',T,true)){bentuk(d,'out',T);return}
+function tembus(d,cab){const urut=d=='E'?[P.E,P.W]:[P.W,P.E];
+ for(const T of urut)if(bentuk(d,'in',T,true)){bentuk(d,'out',T,false,cab);return}
  bentuk(d,'in',urut[0])}
+const keluar=(d,id)=>d=='E'?P.timur.includes(id):id==P.barat;
 function batal(id){const s=SIN[id],r=cari(s.d,s.k,s.T);
  if(!r)return catat('Tidak ada rute di '+id);
  if(r.lepas!=null)return;
@@ -137,12 +150,12 @@ function klik(id){
  if(!jalan&&!mulai)return;
  if(WESEL[id]){if(weselKunci(id))catat(id+' terkunci rute, tidak bisa dipindah','#f66');else{posisi[id]=!posisi[id];catat(id+' '+(posisi[id]?'belok':'lurus'))}return gambar()}
  if(modeTPR){if(SIN[id])batal(id);modeTPR=false;$('bTPR').className='';return gambar()}
- if(SIN[id]&&!(asal&&SIN[asal].k=='in'&&SIN[id].k=='out')){asal=id;$('info').textContent='Asal '+id+': pilih '+(SIN[id].k=='in'?'sinyal keluar J'+(SIN[id].d=='E'?1:2)+'1–4':SIN[id].d=='E'?'tombol CKP':'tombol KOS');return gambar()}
+ if(SIN[id]&&!(asal&&SIN[asal].k=='in'&&SIN[id].k=='out')){asal=id;$('info').textContent='Asal '+id+': pilih '+(SIN[id].k=='in'?'sinyal keluar J'+(SIN[id].d=='E'?1:2)+'1–4':SIN[id].d=='E'?'tombol '+P.timur.join('/'):'tombol '+P.barat);return gambar()}
  if(!asal)return;
  const a=SIN[asal];
  if(a.k=='in'&&SIN[id]&&SIN[id].d==a.d)bentuk(a.d,'in',SIN[id].T);
- else if(a.k=='out'&&id==(a.d=='E'?'CKP':'KOS'))bentuk(a.d,'out',a.T);
- else if(a.k=='in'&&id==(a.d=='E'?'CKP':'KOS'))tembus(a.d);
+ else if(a.k=='out'&&keluar(a.d,id))bentuk(a.d,'out',a.T,false,id);
+ else if(a.k=='in'&&keluar(a.d,id))tembus(a.d,id);
  else catat('Tujuan tidak cocok dengan '+asal,'#f66');
  asal=null;$('info').textContent='Klik sinyal asal, lalu tujuan.';gambar()}
 
@@ -159,25 +172,27 @@ const DINAS=[['Dini hari',0,6],['Pagi',6,12],['Siang',12,18],['Malam',18,24],['2
 let GAPEKA=SEMUA,jd=0,sibuk=!!S.sibuk;
 /* tiap KA jarak jauh/barang ke timur punya KA balasan ke barat 4 menit kemudian */
 const daftar=(a,b)=>{const l=SEMUA.filter(j=>j[0]>=a*3600&&j[0]<b*3600);
- return sibuk?l.concat(l.filter(j=>j[3]=='E'&&!j[5]).map(j=>[j[0]+240,String(parseInt(j[1])-1),j[2],'W','Ke barat',0,j[6],j[7],j[8]])).sort((x,y)=>x[0]-y[0]):l};
+ const hasil=sibuk?l.concat(l.filter(j=>j[3]=='E'&&!j[5]).map(j=>[j[0]+240,String(parseInt(j[1])-1),j[2],'W','Ke barat',0,j[6],j[7],j[8]])).sort((x,y)=>x[0]-y[0]):l;
+ return P.olah?hasil.map(P.olah).sort((x,y)=>x[0]-y[0]):hasil};
 let KA=[],waktu,skor,telat,selesai,idx,jalan=false,mulai=false,laju=1;
 function muncul(){
  const k=GAPEKA.findIndex((j,i)=>i>=idx&&jd>=j[0]-60&&!KA.some(t=>t.d==j[3]&&!t.pIn));
  if(k>idx)GAPEKA.splice(idx,0,...GAPEKA.splice(k,1));
  const j=GAPEKA[idx];if(!j||jd<j[0]-60||KA.some(t=>t.d==j[3]&&!t.pIn))return;
- const[,no,nama,d,rel,stop,jenis,susul,kmh]=j;idx++;
- KA.push({no,nama,d,rel,stop,jenis,susul,kmh,urut:idx,u:0,v:30,len:jenis?240:stop?130:180,T:d=='E'?3:2,pIn:false,pOut:false,tunggu:0,dwell:null,sudah:!stop,late:false,spad:false,st:'masuk',batas:waktu+25});
- catat(`DWN, KA ${no} ${nama} dari ${d=='E'?'Kosambi':'Cikampek'} mendekat`,'#5f5')}
+ const[,no,nama,d,rel,stop,jenis,susul,kmh,cab]=j;idx++;
+ KA.push({no,nama,d,rel,stop,jenis,susul,kmh,cab,urut:idx,u:0,v:30,len:jenis?240:stop?130:180,T:LU(d),pIn:false,pOut:false,tunggu:0,dwell:null,sudah:!stop,late:false,spad:false,st:'masuk',batas:waktu+25});
+ catat(`${P.kode}, KA ${no} ${nama} dari ${d=='E'?P.asal:cab=='BD'?'Bandung':cab?'Cirebon':'Cikampek'} mendekat`,'#5f5')}
 /* barang di jalur belok menunggu sampai disusul (atau tidak ada lagi KA searah) */
-const ditahan=t=>t.susul&&t.pIn&&!t.pOut&&!t.disusul&&(t.T==1||t.T==4)&&(KA.some(o=>o.d==t.d&&o.urut>t.urut&&!o.pOut)||GAPEKA.slice(idx).some(j=>j[3]==t.d));
+const ditahan=t=>t.susul&&t.pIn&&!t.pOut&&!t.disusul&&!lurus(t.T)&&(KA.some(o=>o.d==t.d&&o.urut>t.urut&&!o.pOut)||GAPEKA.slice(idx).some(j=>j[3]==t.d));
+const salahCab=(r,t)=>t.d=='E'&&r.cab&&t.cab&&r.cab!=t.cab;
 function gerak(t,dt){
- const L=t.d=='E'?3:2;
+ const L=LU(t.d);
  let target=1e4,maks=t.kmh*.4;
  if(!t.pIn){const r=cari(t.d,'in');if(!r||r.lepas!=null||r.ka)target=145;else if(!cari(t.d,'out',r.T))maks=Math.min(maks,t.u>100?22:35)}
  else{
   if(!t.sudah)target=640;
   const r=cari(t.d,'out',t.T);
-  if(!t.pOut&&(!r||r.lepas!=null||r.ka))target=Math.min(target,665)}
+  if(!t.pOut&&(!r||r.lepas!=null||r.ka||salahCab(r,t)))target=Math.min(target,665)}
  const depan=KA.find(o=>o!=t&&o.d==t.d&&o.u>t.u&&!t.pIn&&o.u-o.len<150);
  if(depan)target=Math.min(target,depan.u-depan.len-12);
  if(t.dwell>0){t.dwell-=dt;t.st='berhenti di peron';t.v=0;if(t.dwell<=0){t.sudah=true;t.batas=waktu+20;catat(`DWN, KA ${t.no} naik-turun selesai, Semboyan 40`)}return}
@@ -188,19 +203,19 @@ function gerak(t,dt){
  if(!t.sudah&&t.pIn&&t.u>=637&&t.v<6){t.v=0;t.dwell=30}
  if(t.v<1&&ditahan(t))t.st='menunggu disusul';
  else if(t.v<1){t.tunggu+=dt;t.st='menunggu sinyal';if(t.tunggu>20&&!t.late){t.late=true;telat++;nilai(-10,`KA ${t.no} terlambat menunggu sinyal`);
- const h=KA.find(o=>o!=t&&o.d==t.d&&o.stop&&o.pIn&&!o.pOut&&(o.T==2||o.T==3));
+ const h=KA.find(o=>o!=t&&o.d==t.d&&o.stop&&o.pIn&&!o.pOut&&lurus(o.T));
  if(h)nilai(-10,`KA ${t.no} tertahan oleh KA ${h.no} di Jalur ${h.T}`)}}
  else t.st=t.pOut?(t.u>850?'keluar stasiun':'berangkat'):'masuk';
  /* lewat sinyal masuk */
  if(!t.pIn&&t.u>150){const r=cari(t.d,'in');
   if(r&&r.lepas==null&&!r.ka){t.pIn=true;t.spad=false;t.T=r.T;r.ka=t;t.batas=waktu+35;
-   const benar=t.stop||(t.susul?r.T==1||r.T==4:r.T==2||r.T==3);
+   const benar=t.stop||(t.susul?!lurus(r.T):lurus(r.T));
    nilai(benar?10:-15,`KA ${t.no} masuk Jalur ${r.T}${benar?'':' (salah jalur!)'}`);
    if(benar&&!t.late)nilai(5,'Tepat waktu')}
   else spad(t,150,'J'+(t.d=='E'?10:20))}
  /* lewat sinyal keluar */
  if(t.pIn&&!t.pOut&&t.u>670){const r=cari(t.d,'out',t.T);
-  if(r&&r.lepas==null&&!r.ka){t.pOut=true;t.spad=false;r.ka=t;
+  if(r&&r.lepas==null&&!r.ka&&!salahCab(r,t)){t.pOut=true;t.spad=false;r.ka=t;
    for(const o of KA)if(o.susul&&o.pIn&&!o.pOut&&o.d==t.d&&o.urut<t.urut){o.disusul=true;catat(`KA ${o.no} sudah disusul KA ${t.no}`)}
    if(t.stop&&!t.sudah){t.sudah=true;nilai(-20,`KA ${t.no} tidak berhenti`)}
    nilai(waktu<=t.batas+30&&!t.late?15:5,`Semboyan 55A, KA ${t.no} berangkat aman`)}
@@ -216,9 +231,9 @@ function langkah(dt){
   if(r.lepas!=null)r.lepas-=dt;
   if(lewat||(r.lepas!=null&&r.lepas<=0&&!r.ka)){rute.splice(rute.indexOf(r),1);if(!lewat)catat('Kunci waktu habis, rute lepas')}}
  /* TUR: rute otomatis KA langsung di sepur lurus */
- if(modeTUR)for(const t of KA)if(!t.stop&&!t.susul){const T=t.d=='E'?3:2;
+ if(modeTUR)for(const t of KA)if(!t.stop&&!t.susul){const T=LU(t.d);
   if(!t.pIn&&!cari(t.d,'in'))bentuk(t.d,'in',T,true);
-  if(!t.pOut&&(t.T==T)&&(cari(t.d,'in',T)||t.pIn)&&!cari(t.d,'out',T))bentuk(t.d,'out',T,true)}
+  if(!t.pOut&&(t.T==T)&&(cari(t.d,'in',T)||t.pIn)&&!cari(t.d,'out',T))bentuk(t.d,'out',T,true,t.cab)}
  if(selesai==GAPEKA.length)akhir()}
 
 /* ===== SKOR ===== */
@@ -232,17 +247,17 @@ function akhir(){jalan=false;const g=(p=>p>=.88?'S':p>=.7?'A':p>=.45?'B':'C')(sk
 /* ===== TAMPILAN ===== */
 function gambar(){
  let h=statis;
- for(const r of rute){const L=r.d=='E'?3:2;h+=garis(r.d,L,r.T,r.k=='in'?150:670,r.k=='in'?680:1000,r.lepas!=null?'#a80':'#ffc',5)}
- for(const t of KA){const L=t.d=='E'?3:2;h+=garis(t.d,L,t.T,Math.max(0,t.u-t.len),Math.min(1000,t.u),'#f22',6);
+ for(const r of rute){const L=LU(r.d);h+=garis(r.d,L,r.T,r.k=='in'?150:670,r.k=='in'?680:1000,r.lepas!=null?'#a80':'#ffc',5,r.cab)}
+ for(const t of KA){const L=LU(t.d);h+=garis(t.d,L,t.T,Math.max(0,t.u-t.len),Math.min(1000,t.u),'#f22',6,t.cab);
   const n=t.jenis?7:t.stop?4:6,p=t.len/n;
-  for(let i=0;i<n;i++){const a=t.u-i*p;h+=garis(t.d,L,t.T,Math.max(0,a-p+4),Math.min(1000,a),i?(t.jenis=='P'?(i%2?'#d44':'#38d'):t.jenis?'#a98':t.stop?'#e8e8e8':'#f80'):(t.jenis?'#fd0':'#0cf'),11)}
-  if(t.u>20){const x=Math.max(45,Math.min(955,X(t.d,t.u-t.len/2))),y=yAt(L,t.T,t.u-t.len/2);h+=teks(x,y+19,`KA ${t.no} ${t.d=='E'?'▶':'◀'}`,'#0ff')}}
+  for(let i=0;i<n;i++){const a=t.u-i*p;h+=garis(t.d,L,t.T,Math.max(0,a-p+4),Math.min(1000,a),i?(t.jenis=='P'?(i%2?'#d44':'#38d'):t.jenis?'#a98':t.stop?'#e8e8e8':'#f80'):(t.jenis?'#fd0':'#0cf'),11,t.cab)}
+  if(t.u>20){const x=Math.max(45,Math.min(955,X(t.d,t.u-t.len/2))),y=yAt(L,t.T,t.u-t.len/2)+(t.cab=='BD'&&x>870?(x-870)*.77:0);h+=teks(x,y+19,`KA ${t.no} ${t.d=='E'?'▶':'◀'}`,'#0ff')}}
  for(const[n,[x,y]]of Object.entries(WESEL))h+=`<g data-s="${n}"><circle cx="${x}" cy="${y}" r="13" fill="transparent"/>${teks(x,y+4,n+(posisi[n]?'⤡':''),weselKunci(n)?'#fff':'#999')}</g>`;
  /* sinyal masuk: tiang + 3 lampu + indikator belah ketupat; sinyal keluar: 2 lampu */
  for(const[id,s]of Object.entries(SIN)){const x=s.x,w=aspek(id),pilih=asal==id?'#0ff':'#667';
   const lampu=(y,c,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${w==c?c:'#1c1c1c'}" stroke="#555"/>`;
   h+=`<g data-s="${id}" style="cursor:pointer">`;
-  if(s.k=='in'){const o=s.d=='E'?208:40,akhir=s.d=='E'?o+80:126,r=cari(s.d,'in'),belok=r&&!r.ka&&r.lepas==null&&(r.T==1||r.T==4);
+  if(s.k=='in'){const o=s.d=='E'?Y[P.E]+8:Y[P.W]-90,akhir=s.d=='E'?o+80:Y[P.W]-4,r=cari(s.d,'in'),belok=r&&!r.ka&&r.lepas==null&&!lurus(r.T);
    h+=`<rect x="${x-20}" y="${o-2}" width="40" height="76" fill="transparent"/><path d="M${x} ${o+63}V${akhir}" stroke="#fb0" stroke-width="4"/><path d="M${x} ${o+63}V${akhir}" stroke="#000" stroke-width="4" stroke-dasharray="4 5"/>`
     +`<path d="M${x} ${o}l12 11l-12 11l-12-11z" fill="#111" stroke="${pilih}"/>${belok?teks(x,o+15,'3','#fff',12):''}`
     +`<rect x="${x-10}" y="${o+20}" width="20" height="46" rx="9" fill="#111" stroke="${pilih}" stroke-width="1.5"/>`
@@ -250,7 +265,7 @@ function gambar(){
   else h+=`<rect x="${x-17}" y="${s.y-17}" width="34" height="32" fill="transparent"/><rect x="${x-8}" y="${s.y-15}" width="16" height="28" rx="7" fill="#111" stroke="${pilih}" stroke-width="1.5"/>`
     +lampu(s.y-8,'#2e4',5)+lampu(s.y+5,'#e22',5)+teks(x+(s.d=='E'?21:-21),s.y+3,id,'#ddd',10);
   h+='</g>'}
- for(const[id,x,y]of[['KOS',5,82],['CKP',935,220]])h+=`<g data-s="${id}" style="cursor:pointer"><rect x="${x}" y="${y}" width="60" height="32" fill="#253" stroke="#5f5"/>${teks(x+30,y+21,id,'#fff',14)}</g>`;
+ for(const[id,x,y]of(P.timur[1]?[[P.barat,5,Y[P.W]-48],['CN',935,Y[P.W]-48],['BD',935,305]]:[[P.barat,5,Y[P.W]-48],[P.timur[0],935,Y[P.E]+20]]))h+=`<g data-s="${id}" style="cursor:pointer"><rect x="${x}" y="${y}" width="60" height="32" fill="#253" stroke="#5f5"/>${teks(x+30,y+21,id,'#fff',14)}</g>`;
  rute.filter(r=>r.lepas!=null).forEach((r,i)=>h+=teks(500,20+i*16,`TPR ${r.zona=='B'?'barat':'timur'}: lepas ${Math.ceil(r.lepas)} dtk`,'#f80',14));
  $('map').innerHTML=h}
 /* lompat ke 10 menit sebelum KA berikutnya, hanya saat stasiun sepi */
@@ -266,8 +281,8 @@ function modal(h){$('isi').innerHTML=h;$('modal').style.display='flex'}
 
 function start(i){if(i!=null){const[,a,b]=DINAS[i];GAPEKA=daftar(a,b);jd=GAPEKA[0][0]-90}
  mulai=jalan=true;$('modal').style.display='none';if(S.tur){modeTUR=true;$('bTUR').className='on'}$('bPause').textContent='❚❚';panel()}
-function reset(){KA=[];rute=[];posisi={};waktu=skor=telat=selesai=idx=jd=0;GAPEKA=SEMUA;jalan=mulai=modeTPR=modeTUR=false;asal=null;$('bTPR').className=$('bTUR').className='';$('log').innerHTML='';$('bPause').textContent='❚❚';catat('PPKA DWN siap dinas');gambar();panel()}
-function awal(){modal('<h2>Stasiun Dawuan</h2><button class="'+(sibuk?'on':'')+'" onclick="sibuk=!sibuk;awal()">Mode Sibuk: '+(sibuk?'AKTIF':'MATI')+'</button><p>Pilih dinas:</p><div class="kartu">'+DINAS.map(([n,a,b],i)=>`<button onclick="start(${i})">${n}<small>${String(a).padStart(2,'0')}–${String(b).padStart(2,'0')} · ${daftar(a,b).length} KA</small></button>`).join('')+'</div><br><button onclick="location.href=&quot;stasiun.html&quot;">◀ Pilih stasiun</button>')}
+function reset(){KA=[];rute=[];posisi={};waktu=skor=telat=selesai=idx=jd=0;GAPEKA=daftar(0,24);jalan=mulai=modeTPR=modeTUR=false;asal=null;$('bTPR').className=$('bTUR').className='';$('log').innerHTML='';$('bPause').textContent='❚❚';catat('PPKA DWN siap dinas');gambar();panel()}
+function awal(){$('kode').textContent=P.kode;modal('<h2>Stasiun '+P.nama+'</h2><button class="'+(sibuk?'on':'')+'" onclick="sibuk=!sibuk;awal()">Mode Sibuk: '+(sibuk?'AKTIF':'MATI')+'</button><p>Pilih dinas:</p><div class="kartu">'+DINAS.map(([n,a,b],i)=>`<button onclick="start(${i})">${n}<small>${String(a).padStart(2,'0')}–${String(b).padStart(2,'0')} · ${daftar(a,b).length} KA</small></button>`).join('')+'</div><br><button onclick="location.href=&quot;stasiun.html&quot;">◀ Pilih stasiun</button>')}
 $('bSkip').onclick=()=>{if(!bisaSkip())return;jd=GAPEKA[idx][0]-600;catat('Lompat waktu: 10 menit sebelum KA '+GAPEKA[idx][1],'#35d0ba');panel()};
 $('bPause').onclick=()=>{if(!mulai)return;jalan=!jalan;$('bPause').textContent=jalan?'❚❚':'▶'};
 $('bMenu').onclick=()=>{const tadi=jalan;jalan=false;
