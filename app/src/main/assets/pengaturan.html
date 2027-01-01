@@ -1,0 +1,4 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PPKA Simulator</title><link rel="stylesheet" href="tema.css"></head>
+<body><h1>Peng<span>aturan</span></h1><div class="kotak atur masuk" id="isi"></div><button onclick="location.href='menu.html'">◀ Menu</button><script src="app.js"></script><script>latar();const N={intro:'Video intro',suara:'Suara intro',sibuk:'Mode Sibuk',tur:'TUR otomatis saat mulai'};
+function tampil(){isi.innerHTML=Object.keys(N).map(k=>`<button class="${S[k]?'on':''}" onclick="S.${k}^=1;simpan();tampil()">${N[k]}: ${S[k]?'AKTIF':'MATI'}</button>`).join('')}tampil()</script></body></html>

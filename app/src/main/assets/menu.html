@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PPKA Simulator</title><link rel="stylesheet" href="tema.css"></head>
+<body><span id="jam"></span>
+<div class="utama"><img class="masuk" src="icon.png" alt="PPKA Simulator">
+<div class="kol"><h1 class="masuk">PPKA <span>SIMULATOR</span></h1><p class="masuk">Atur sinyal, wesel, dan perjalanan KA</p>
+<button class="on masuk" style="animation-delay:.1s" onclick="location.href='stasiun.html'">▶ Mulai Main</button>
+<button class="masuk" style="animation-delay:.18s" onclick="location.href='cara.html'">Cara Bermain</button>
+<button class="masuk" style="animation-delay:.26s" onclick="location.href='pengaturan.html'">⚙ Pengaturan</button></div></div>
+<span id="versi">v1.0 - 1 Stasiun Tersedia</span><script src="app.js"></script><script>latar();const t=()=>jam.textContent='🕒 '+new Date().toTimeString().slice(0,5);t();setInterval(t,1000)</script></body></html>

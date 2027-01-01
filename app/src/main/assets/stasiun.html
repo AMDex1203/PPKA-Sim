@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PPKA Simulator</title><link rel="stylesheet" href="tema.css"></head>
+<body><h1 class="masuk">Pilih <span>Stasiun</span></h1><div class="jendela"><div id="trek"></div></div>
+<div class="baris"><button onclick="location.href='menu.html'">Menu</button><button onclick="geserKe(pst-1)">◀</button><button id="pakai" onclick="masuk()">Masuk</button><button onclick="geserKe(pst+1)">▶</button></div><script src="app.js"></script><script>latar();/* urut barat ke timur */
+const ST=[['KARAWANG','KW'],['KLARI','KLI'],['KOSAMBI','KOS'],['DAWUAN','DWN',1],['CIKAMPEK','CKP']];let pst=3,x0=null;
+trek.innerHTML=ST.map(([n,k,s],i)=>`<div class="st" onclick="geserKe(${i})"><b>${n}</b><small>Stasiun ${k}</small><em>${s?'● Siap dimainkan':'🔧 Tahap pengembangan'}</em></div>`).join('');
+function geserKe(i){pst=Math.max(0,Math.min(ST.length-1,i));trek.style.transform=`translateX(calc(50% - ${pst*270+135}px))`;
+ [...trek.children].forEach((e,n)=>e.className=n==pst?'st pilih':'st');const s=ST[pst][2];pakai.disabled=!s;pakai.className=s?'on':'';pakai.textContent=s?'Masuk':'Segera hadir'}
+const masuk=()=>{if(ST[pst][2])location.href='game.html'};
+onpointerdown=e=>x0=e.clientX;onpointerup=e=>{if(x0!=null&&Math.abs(e.clientX-x0)>40)geserKe(pst+(e.clientX<x0?1:-1));x0=null};geserKe(3)</script></body></html>
