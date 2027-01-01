@@ -60,10 +60,24 @@ button.on{background:linear-gradient(#ffa33c,#f26d0c);border-color:#ffb867;color
 #modal{background:#040b2ce8}
 #modal section{background:linear-gradient(#10307f,#091b58);border-color:#3d6bd6;border-top-color:#ff8a1e;border-radius:8px}
 #modal h2{font-style:italic;color:#fff;font-size:20px}.kartu small{color:#a9c1ff}
+/* ===== MENU UTAMA & STASIUN ===== */
+#vid{opacity:0}#vid::-webkit-media-controls,#vid::-webkit-media-controls-start-playback-button{display:none!important}
+#menu{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;background:radial-gradient(#15399a,#050e32 75%);touch-action:pan-y}
+#menu h1{font-style:italic;font-size:clamp(22px,8vh,40px);color:#fff}#menu h1 span{color:#ff8a1e}
+.masuk{animation:naik .45s ease-out}
+.baris{display:flex;gap:10px;align-items:center}
+.utama{display:flex;gap:28px;align-items:center}.utama img{width:min(52vh,220px);animation:apung 3s ease-in-out infinite}
+.utama .kol{display:flex;flex-direction:column;gap:10px;min-width:220px}.utama button{min-height:42px;font-size:15px}
+@keyframes apung{50%{transform:translateY(-8px)}}
+.jendela{width:100%;overflow:hidden;padding:6px 0}
+#trek{display:flex;transition:transform .45s cubic-bezier(.25,.9,.3,1)}
+.st{flex:0 0 250px;margin:0 10px;height:min(42vh,170px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px solid #3d6bd6;border-radius:8px;background:linear-gradient(#17419f,#0a1f5c);transform:scale(.82);opacity:.4;transition:.45s}
+.st.pilih{transform:none;opacity:1;border-color:#ff8a1e;box-shadow:0 0 24px #ff8a1e66}
+.st b{font-size:24px;font-style:italic}.st small{color:#a9c1ff}.st em{font-style:normal;font-size:11px;color:#ffb867}
 </style>
 </head>
 <body>
-<div id="intro"><video id="vid" src="intro.mp4" autoplay playsinline preload="auto"></video><p>Ketuk untuk lewati</p></div>
+<div id="intro"><video id="vid" src="intro.mp4" autoplay playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video><p>Ketuk untuk lewati</p></div>
 <header>
 <img src="icon.png" alt=""><b>DWN</b><div class="wk"><span id="jam">00:00:00</span><small id="next">Stasiun Dawuan</small></div>
 <button id="bSkip" disabled>⏭ Skip</button><i class="sp"></i>
@@ -74,6 +88,7 @@ button.on{background:linear-gradient(#ffa33c,#f26d0c);border-color:#ffb867;color
 <main><svg id="map" viewBox="0 0 1000 340"></svg><span id="info">Klik sinyal asal, lalu tujuan.</span>
 <span class="zoom"><button id="zIn">+</button><button id="zOut">−</button><button id="zFit">⤢</button></span></main>
 <div id="bawah"><div><table id="jadwal"></table></div><div id="log"></div></div>
+<div id="menu"></div>
 <div id="modal"><section id="isi"></section></div>
 <script>
 'use strict';
@@ -277,14 +292,32 @@ const panduan=`<h2>PPKA Simulator Dawuan</h2><ol>
 <li>TUR: rute otomatis untuk KA langsung.</li>
 <li>Saat Pause, rute tetap bisa dibentuk. Cubit untuk zoom, geser untuk menggeser.</li></ol>`;
 function start(i){if(i!=null){const[,a,b]=DINAS[i];GAPEKA=daftar(a,b);jd=GAPEKA[0][0]-90}
- mulai=jalan=true;$('modal').style.display='none';$('bPause').textContent='❚❚';panel()}
+ mulai=jalan=true;$('modal').style.display=$('menu').style.display='none';$('bPause').textContent='❚❚';panel()}
 function reset(){KA=[];rute=[];posisi={};waktu=skor=telat=selesai=idx=jd=0;GAPEKA=SEMUA;jalan=mulai=modeTPR=modeTUR=false;asal=null;$('bTPR').className=$('bTUR').className='';$('log').innerHTML='';$('bPause').textContent='❚❚';catat('PPKA DWN siap dinas');gambar();panel()}
-function awal(){modal(panduan+'<button class="'+(sibuk?'on':'')+'" onclick="sibuk=!sibuk;awal()">Mode Sibuk: '+(sibuk?'AKTIF':'MATI')+'</button><p>Pilih dinas:</p><div class="kartu">'+DINAS.map(([n,a,b],i)=>`<button onclick="start(${i})">${n}<small>${String(a).padStart(2,'0')}–${String(b).padStart(2,'0')} · ${daftar(a,b).length} KA</small></button>`).join('')+'</div>')}
+/* ===== MENU UTAMA & PEMILIHAN STASIUN (urut barat ke timur) ===== */
+const STASIUN=[['KARAWANG','KW',0],['KLARI','KLI',0],['KOSAMBI','KOS',0],['DAWUAN','DWN',1],['CIKAMPEK','CKP',0]];
+let pst=3;
+const layar=h=>{$('modal').style.display='none';$('menu').style.display='flex';$('menu').innerHTML=h};
+function home(){layar(`<div class="utama masuk"><img src="icon.png" alt=""><div class="kol"><h1>PPKA <span>SIMULATOR</span></h1>
+<button class="on" onclick="stasiun()">▶ Mulai Main</button><button onclick="bantuan()">Cara Bermain</button></div></div>`)}
+function bantuan(){modal(panduan+'<button onclick="home()">Kembali</button>')}
+function stasiun(){layar(`<h1 class="masuk">Pilih <span>Stasiun</span></h1>
+<div class="jendela masuk"><div id="trek">${STASIUN.map(([n,k,siap],i)=>`<div class="st" id="st${i}" onclick="geserKe(${i})"><b>${n}</b><small>Stasiun ${k}</small><em>${siap?'● Siap dimainkan':'🔧 Tahap pengembangan'}</em></div>`).join('')}</div></div>
+<div class="baris"><button onclick="home()">Menu</button><button onclick="geserKe(pst-1)">◀</button><button id="pakai" onclick="pilihStasiun()">Masuk</button><button onclick="geserKe(pst+1)">▶</button></div>`);geserKe(pst)}
+function geserKe(i){pst=Math.max(0,Math.min(STASIUN.length-1,i));
+ $('trek').style.transform=`translateX(calc(50% - ${pst*270+135}px))`;
+ STASIUN.forEach((_,n)=>$('st'+n).className=n==pst?'st pilih':'st');
+ const siap=STASIUN[pst][2];$('pakai').disabled=!siap;$('pakai').className=siap?'on':'';$('pakai').textContent=siap?'Masuk':'Segera hadir'}
+function pilihStasiun(){if(STASIUN[pst][2])awal()}
+let geserX=null;
+$('menu').onpointerdown=e=>geserX=e.clientX;
+$('menu').onpointerup=e=>{if(geserX!=null&&$('trek')&&$('menu').innerHTML.includes('trek')){const d=e.clientX-geserX;if(Math.abs(d)>40)geserKe(pst+(d<0?1:-1))}geserX=null};
+function awal(){modal('<h2>Stasiun Dawuan</h2><button class="'+(sibuk?'on':'')+'" onclick="sibuk=!sibuk;awal()">Mode Sibuk: '+(sibuk?'AKTIF':'MATI')+'</button><p>Pilih dinas:</p><div class="kartu">'+DINAS.map(([n,a,b],i)=>`<button onclick="start(${i})">${n}<small>${String(a).padStart(2,'0')}–${String(b).padStart(2,'0')} · ${daftar(a,b).length} KA</small></button>`).join('')+'</div><br><button onclick="stasiun()">◀ Pilih stasiun</button>')}
 $('bSkip').onclick=()=>{if(!bisaSkip())return;jd=GAPEKA[idx][0]-600;catat('Lompat waktu: 10 menit sebelum KA '+GAPEKA[idx][1],'#35d0ba');panel()};
 $('bPause').onclick=()=>{if(!mulai)return;jalan=!jalan;$('bPause').textContent=jalan?'❚❚':'▶'};
 $('bMenu').onclick=()=>{const tadi=jalan;jalan=false;
- modal(panduan+'<div class="kartu"><button id="tutup">Lanjut main</button><button id="ganti">Ganti dinas / ulang</button></div>');
- $('tutup').onclick=()=>{$('modal').style.display='none';jalan=tadi};$('ganti').onclick=()=>{reset();awal()}};
+ modal(panduan+'<div class="kartu"><button id="tutup">Lanjut main</button><button id="ganti">Ganti dinas / ulang</button><button id="keluar">Menu utama</button></div>');
+ $('tutup').onclick=()=>{$('modal').style.display='none';jalan=tadi};$('ganti').onclick=()=>{reset();awal()};$('keluar').onclick=()=>{reset();home()}};
 $('bTPR').onclick=()=>{modeTPR=!modeTPR;asal=null;$('bTPR').className=modeTPR?'on':'';gambar()};
 $('bTUR').onclick=()=>{modeTUR=!modeTUR;$('bTUR').className=modeTUR?'on':'';catat('TUR '+(modeTUR?'aktif':'mati'))};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{laju=+b.dataset.v;document.querySelectorAll('[data-v]').forEach(o=>o.className=o==b?'on':'')});
@@ -304,11 +337,11 @@ let lalu=performance.now(),hitung=0;
 function putaran(now){const dt=Math.min(.1,(now-lalu)/1000);lalu=now;
  if(jalan){for(let i=0;i<laju&&jalan;i++)langkah(dt);gambar();if(++hitung%6==0)panel()}
  requestAnimationFrame(putaran)}
-reset();awal();requestAnimationFrame(putaran);
+reset();home();requestAnimationFrame(putaran);
 
 /* ===== INTRO ===== */
 const vid=$('vid'),tutupIntro=()=>{$('intro').classList.add('hilang');if(vid.pause)vid.pause()};
-$('intro').onclick=tutupIntro;vid.onended=vid.onerror=tutupIntro;setTimeout(tutupIntro,8000);
+$('intro').onclick=tutupIntro;vid.onended=vid.onerror=tutupIntro;let putar=false;vid.onplaying=()=>{putar=true;vid.style.opacity=1};setTimeout(()=>{if(!putar)tutupIntro()},3000);setTimeout(tutupIntro,8000);
 if(vid.play)vid.play().catch(()=>{vid.muted=true;vid.play().catch(tutupIntro)});
 </script>
 </body>
