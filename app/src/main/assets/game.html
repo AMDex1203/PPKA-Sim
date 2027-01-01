@@ -56,6 +56,10 @@ button.on{background:linear-gradient(#ffa33c,#f26d0c);border-color:#ffb867;color
 #modal section{background:linear-gradient(#10307f,#091b58);border-color:#3d6bd6;border-top-color:#ff8a1e;border-radius:8px}
 #modal h2{font-style:italic;color:#fff;font-size:20px}.kartu small{color:#a9c1ff}
 body{padding-left:max(env(safe-area-inset-left),30px);padding-right:max(env(safe-area-inset-right),8px)}
+/* ===== PANEL PPKA ===== */
+#map{background:#030507}
+#map polyline[stroke="#8a949a"]{stroke:#808994;stroke-width:5}
+#map rect[fill="#233"]{fill:#141b24;stroke:#596575}
 </style>
 </head>
 <body>
@@ -63,14 +67,14 @@ body{padding-left:max(env(safe-area-inset-left),30px);padding-right:max(env(safe
 <img src="icon.png" alt=""><b id="kode">DWN</b><div class="wk"><span id="jam">00:00:00</span><small id="next">Siap dinas</small></div>
 <button id="bSkip" disabled>⏭ Skip</button><i class="sp"></i>
 <button id="bPause">❚❚</button><span class="seg"><button data-v="1" class="on">1x</button><button data-v="2">2x</button><button data-v="5">5x</button><button data-v="10">10x</button><button data-v="30">30x</button></span>
-<button id="bTPR">TPR</button><button id="bTUR">TUR</button><span id="skor">Skor 0</span><button id="bMenu">☰</button>
+<span class="seg"><button id="zIn">+</button><button id="zOut">−</button><button id="zFit">⤢</button></span><button id="bTPR">TPR</button><button id="bTUR">TUR</button><span id="skor">Skor 0</span><button id="bMenu">☰</button>
 </header>
 <div id="putar">Putar HP ke mode landscape</div>
-<main><svg id="map" viewBox="0 0 1000 340"></svg><span id="info">Klik sinyal asal, lalu tujuan.</span>
-<span class="zoom"><button id="zIn">+</button><button id="zOut">−</button><button id="zFit">⤢</button></span></main>
+<main><svg id="map" viewBox="0 0 1000 340"></svg><span id="info">Klik sinyal asal, lalu tujuan.</span></main>
 <div id="bawah"><div><table id="jadwal"></table></div><div id="log"></div></div>
 <div id="modal"><section id="isi"></section></div>
 <script src="app.js"></script>
+<script src="jadwal-ckp.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -171,7 +175,9 @@ const SEMUA=`0028 36 Argo Anjasmoro,E,L,115;0108 80F Gajayana Fakultatif,E,L,115
 const DINAS=[['Dini hari',0,6],['Pagi',6,12],['Siang',12,18],['Malam',18,24],['24 jam',0,24]];
 let GAPEKA=SEMUA,jd=0,sibuk=!!S.sibuk;
 /* tiap KA jarak jauh/barang ke timur punya KA balasan ke barat 4 menit kemudian */
-const daftar=(a,b)=>{const l=SEMUA.filter(j=>j[0]>=a*3600&&j[0]<b*3600);
+const daftar=(a,b)=>{
+ if(P.kode=='CKP')return JADWAL_CKP.filter(j=>j[0]>=a*3600&&j[0]<b*3600);
+ const l=SEMUA.filter(j=>j[0]>=a*3600&&j[0]<b*3600);
  const hasil=sibuk?l.concat(l.filter(j=>j[3]=='E'&&!j[5]).map(j=>[j[0]+240,String(parseInt(j[1])-1),j[2],'W','Ke barat',0,j[6],j[7],j[8]])).sort((x,y)=>x[0]-y[0]):l;
  return P.olah?hasil.map(P.olah).sort((x,y)=>x[0]-y[0]):hasil};
 let KA=[],waktu,skor,telat,selesai,idx,jalan=false,mulai=false,laju=1;
@@ -179,8 +185,8 @@ function muncul(){
  const k=GAPEKA.findIndex((j,i)=>i>=idx&&jd>=j[0]-60&&!KA.some(t=>t.d==j[3]&&!t.pIn));
  if(k>idx)GAPEKA.splice(idx,0,...GAPEKA.splice(k,1));
  const j=GAPEKA[idx];if(!j||jd<j[0]-60||KA.some(t=>t.d==j[3]&&!t.pIn))return;
- const[,no,nama,d,rel,stop,jenis,susul,kmh,cab]=j;idx++;
- KA.push({no,nama,d,rel,stop,jenis,susul,kmh,cab,urut:idx,u:0,v:30,len:jenis?240:stop?130:180,T:LU(d),pIn:false,pOut:false,tunggu:0,dwell:null,sudah:!stop,late:false,spad:false,st:'masuk',batas:waktu+25});
+ const[,no,nama,d,rel,stop,jenis,susul,kmh,cab,brk]=j;idx++;
+ KA.push({brk,no,nama,d,rel,stop,jenis,susul,kmh,cab,urut:idx,u:0,v:30,len:jenis?240:stop?130:180,T:LU(d),pIn:false,pOut:false,tunggu:0,dwell:null,sudah:!stop,late:false,spad:false,st:'masuk',batas:waktu+25});
  catat(`${P.kode}, KA ${no} ${nama} dari ${d=='E'?P.asal:cab=='BD'?'Bandung':cab?'Cirebon':'Cikampek'} mendekat`,'#5f5')}
 /* barang di jalur belok menunggu sampai disusul (atau tidak ada lagi KA searah) */
 const ditahan=t=>t.susul&&t.pIn&&!t.pOut&&!t.disusul&&!lurus(t.T)&&(KA.some(o=>o.d==t.d&&o.urut>t.urut&&!o.pOut)||GAPEKA.slice(idx).some(j=>j[3]==t.d));
@@ -195,12 +201,12 @@ function gerak(t,dt){
   if(!t.pOut&&(!r||r.lepas!=null||r.ka||salahCab(r,t)))target=Math.min(target,665)}
  const depan=KA.find(o=>o!=t&&o.d==t.d&&o.u>t.u&&!t.pIn&&o.u-o.len<150);
  if(depan)target=Math.min(target,depan.u-depan.len-12);
- if(t.dwell>0){t.dwell-=dt;t.st='berhenti di peron';t.v=0;if(t.dwell<=0){t.sudah=true;t.batas=waktu+20;catat(`DWN, KA ${t.no} naik-turun selesai, Semboyan 40`)}return}
+ if(t.dwell>0){t.dwell-=dt;t.st='berhenti di peron';t.v=0;if(t.dwell<=0){t.sudah=true;t.batas=waktu+20;catat(`${P.kode}, KA ${t.no} naik-turun selesai, Semboyan 40`)}return}
  const jarak=Math.max(0,target-t.u),mau=Math.min(maks,Math.sqrt(16*jarak));
  t.v=mau>t.v?Math.min(mau,t.v+5*dt):Math.max(mau,t.v-14*dt);
  t.u+=t.v*dt;
  if(t.u>target&&t.v<12&&!t.spad){t.u=target;t.v=0}
- if(!t.sudah&&t.pIn&&t.u>=637&&t.v<6){t.v=0;t.dwell=30}
+ if(!t.sudah&&t.pIn&&t.u>=637&&t.v<6){t.v=0;t.dwell=Math.max(30,(t.brk||0)-jd)}
  if(t.v<1&&ditahan(t))t.st='menunggu disusul';
  else if(t.v<1){t.tunggu+=dt;t.st='menunggu sinyal';if(t.tunggu>20&&!t.late){t.late=true;telat++;nilai(-10,`KA ${t.no} terlambat menunggu sinyal`);
  const h=KA.find(o=>o!=t&&o.d==t.d&&o.stop&&o.pIn&&!o.pOut&&lurus(o.T));
@@ -248,6 +254,7 @@ function akhir(){jalan=false;const g=(p=>p>=.88?'S':p>=.7?'A':p>=.45?'B':'C')(sk
 function gambar(){
  let h=statis;
  for(const r of rute){const L=LU(r.d);h+=garis(r.d,L,r.T,r.k=='in'?150:670,r.k=='in'?680:1000,r.lepas!=null?'#a80':'#ffc',5,r.cab)}
+ for(const T of JALUR)for(const x of[192,318,682,808])h+=`<path d="M${x} ${yAt(LU('E'),T,x)-6}v12" stroke="#030507" stroke-width="4"/>`;
  for(const t of KA){const L=LU(t.d);h+=garis(t.d,L,t.T,Math.max(0,t.u-t.len),Math.min(1000,t.u),'#f22',6,t.cab);
   const n=t.jenis?7:t.stop?4:6,p=t.len/n;
   for(let i=0;i<n;i++){const a=t.u-i*p;h+=garis(t.d,L,t.T,Math.max(0,a-p+4),Math.min(1000,a),i?(t.jenis=='P'?(i%2?'#d44':'#38d'):t.jenis?'#a98':t.stop?'#e8e8e8':'#f80'):(t.jenis?'#fd0':'#0cf'),11,t.cab)}
@@ -281,7 +288,7 @@ function modal(h){$('isi').innerHTML=h;$('modal').style.display='flex'}
 
 function start(i){if(i!=null){const[,a,b]=DINAS[i];GAPEKA=daftar(a,b);jd=GAPEKA[0][0]-90}
  mulai=jalan=true;$('modal').style.display='none';if(S.tur){modeTUR=true;$('bTUR').className='on'}$('bPause').textContent='❚❚';panel()}
-function reset(){KA=[];rute=[];posisi={};waktu=skor=telat=selesai=idx=jd=0;GAPEKA=daftar(0,24);jalan=mulai=modeTPR=modeTUR=false;asal=null;$('bTPR').className=$('bTUR').className='';$('log').innerHTML='';$('bPause').textContent='❚❚';catat('PPKA DWN siap dinas');gambar();panel()}
+function reset(){KA=[];rute=[];posisi={};waktu=skor=telat=selesai=idx=jd=0;GAPEKA=daftar(0,24);jalan=mulai=modeTPR=modeTUR=false;asal=null;$('bTPR').className=$('bTUR').className='';$('log').innerHTML='';$('bPause').textContent='❚❚';catat('PPKA '+P.kode+' siap dinas');gambar();panel()}
 function awal(){$('kode').textContent=P.kode;modal('<h2>Stasiun '+P.nama+'</h2><button class="'+(sibuk?'on':'')+'" onclick="sibuk=!sibuk;awal()">Mode Sibuk: '+(sibuk?'AKTIF':'MATI')+'</button><p>Pilih dinas:</p><div class="kartu">'+DINAS.map(([n,a,b],i)=>`<button onclick="start(${i})">${n}<small>${String(a).padStart(2,'0')}–${String(b).padStart(2,'0')} · ${daftar(a,b).length} KA</small></button>`).join('')+'</div><br><button onclick="location.href=&quot;stasiun.html&quot;">◀ Pilih stasiun</button>')}
 $('bSkip').onclick=()=>{if(!bisaSkip())return;jd=GAPEKA[idx][0]-600;catat('Lompat waktu: 10 menit sebelum KA '+GAPEKA[idx][1],'#35d0ba');panel()};
 $('bPause').onclick=()=>{if(!mulai)return;jalan=!jalan;$('bPause').textContent=jalan?'❚❚':'▶'};
@@ -291,10 +298,11 @@ $('bMenu').onclick=()=>{const tadi=jalan;jalan=false;
 $('bTPR').onclick=()=>{modeTPR=!modeTPR;asal=null;$('bTPR').className=modeTPR?'on':'';gambar()};
 $('bTUR').onclick=()=>{modeTUR=!modeTUR;$('bTUR').className=modeTUR?'on':'';catat('TUR '+(modeTUR?'aktif':'mati'))};
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{laju=+b.dataset.v;document.querySelectorAll('[data-v]').forEach(o=>o.className=o==b?'on':'')});
-const svg=$('map');let vb=[0,0,1000,340],jari=new Map(),turun=null,geser=0;
-function pasang(){vb[2]=Math.max(250,Math.min(1000,vb[2]));vb[3]=vb[2]*.34;vb[0]=Math.max(0,Math.min(1000-vb[2],vb[0]));vb[1]=Math.max(0,Math.min(340-vb[3],vb[1]));svg.setAttribute('viewBox',vb.join(' '))}
-function zoom(f){const w=Math.max(250,Math.min(1000,vb[2]*f));vb[0]+=(vb[2]-w)/2;vb[1]+=(vb[2]-w)*.17;vb[2]=w;pasang()}
-$('zIn').onclick=()=>zoom(.75);$('zOut').onclick=()=>zoom(1.33);$('zFit').onclick=()=>{vb=[0,0,1000,340];pasang()};
+const PAS=[-40,-15,1080,390];
+const svg=$('map');let vb=[...PAS],jari=new Map(),turun=null,geser=0;
+function pasang(){svg.setAttribute('viewBox',vb.join(' '))}
+function zoom(f){const w=Math.max(250,Math.min(1900,vb[2]*f)),k=w/vb[2];vb=[vb[0]+vb[2]*(1-k)/2,vb[1]+vb[3]*(1-k)/2,w,vb[3]*k];pasang()}
+$('zIn').onclick=()=>zoom(.75);$('zOut').onclick=()=>zoom(1.33);$('zFit').onclick=()=>{vb=[...PAS];pasang()};pasang();
 svg.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.12:.89)};
 svg.onpointerdown=e=>{jari.set(e.pointerId,[e.clientX,e.clientY]);if(jari.size==1){geser=0;const g=e.target.closest('[data-s]');turun=g&&g.dataset.s}else geser=99};
 addEventListener('pointermove',e=>{const p=jari.get(e.pointerId);if(!p)return;const q=[e.clientX,e.clientY],m=svg.getScreenCTM();
